@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maze Runner Quiz</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Righteous&amp;family=Nunito:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; }
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+    }
+
+    .maze-cell {
+      transition: all 0.15s ease;
+    }
+
+    .player-cell {
+      animation: playerPulse 1s ease-in-out infinite;
+    }
+
+    @keyframes playerPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .goal-cell {
+      animation: goalGlow 1.5s ease-in-out infinite;
+    }
+
+    @keyframes goalGlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .correct-flash {
+      animation: correctAnim 0.6s ease-out;
+    }
+
+    @keyframes correctAnim {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    .wrong-flash {
+      animation: wrongAnim 0.5s ease-out;
+    }
+
+    @keyframes wrongAnim {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+      100% { transform: translateX(0); }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.5s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-up {
+      animation: slideUp 0.6s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .dpad-btn {
+      width: 52px;
+      height: 52px;
+      border: none;
+      border-radius: 10px;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.1s ease;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .dpad-btn:active {
+      transform: scale(0.9);
+    }
+
+    .option-btn {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .option-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .option-btn:active {
+      transform: scale(0.97);
+    }
+
+    .progress-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      transition: all 0.3s ease;
+    }
+
+    .star-pop {
+      animation: starPop 0.4s ease-out forwards;
+    }
+
+    @keyframes starPop {
+      0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+      60% { transform: scale(1.3) rotate(10deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      animation: confettiFall 2.5s ease-out forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(400px) rotate(720deg); opacity: 0; }
+    }
+
+    .wall-cell {
+      background: repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 3px,
+        rgba(0,0,0,0.08) 3px,
+        rgba(0,0,0,0.08) 6px
+      );
+    }
+
+    .monster-chase {
+      animation: monsterChase 0.4s ease-in-out infinite;
+    }
+
+    @keyframes monsterChase {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.05) rotate(-5deg); }
+      75% { transform: scale(1.05) rotate(5deg); }
+    }
+
+    .danger-zone {
+      animation: dangerPulse 0.6s ease-in-out infinite;
+    }
+
+    @keyframes dangerPulse {
+      0%, 100% { background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.2); }
+      50% { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); }
+    }
+
+    .caught-animation {
+      animation: caught 0.8s ease-out;
+    }
+
+    @keyframes caught {
+      0% { transform: scale(1) rotate(0deg); opacity: 1; }
+      50% { transform: scale(1.2) rotate(-10deg) translateY(-10px); opacity: 0.8; }
+      100% { transform: scale(0.5) rotate(360deg) translateY(40px); opacity: 0; }
+    }
+
+    .panic-shake {
+      animation: panicShake 0.3s ease-out;
+    }
+
+    @keyframes panicShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full overflow-auto">
+  <div id="app-wrapper" class="w-full h-full overflow-auto" style="background: #0f172a;">
+   <!-- START SCREEN -->
+   <div id="start-screen" class="w-full min-h-full flex items-center justify-center p-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);">
+    <div class="text-center max-w-lg w-full fade-in">
+     <div class="mb-6">
+      <div style="font-size: 64px; line-height: 1;">
+       🏃‍♂️
+      </div>
+      <div class="flex justify-center gap-1 mt-2">
+       <div style="width:30px;height:4px;border-radius:2px;background:#f59e0b;"></div>
+       <div style="width:20px;height:4px;border-radius:2px;background:#f59e0b;opacity:0.6;"></div>
+       <div style="width:10px;height:4px;border-radius:2px;background:#f59e0b;opacity:0.3;"></div>
+      </div>
+     </div>
+     <h1 id="title-display" style="font-family:'Righteous',cursive;font-size:36px;color:#f59e0b;letter-spacing:2px;text-shadow:0 0 30px rgba(245,158,11,0.3);">MAZE RUNNER</h1>
+     <p style="color:#94a3b8;font-size:14px;margin-top:4px;font-weight:600;" id="institution-display">Filosofi Pendidikan &amp; Pendidikan Nilai</p>
+     <p style="color:#64748b;font-size:13px;margin-top:2px;">Universitas Negeri Malang</p>
+     <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:16px;padding:20px;margin-top:28px;">
+      <p style="color:#fbbf24;font-weight:800;font-size:15px;margin-bottom:10px;">📋 Cara Bermain</p>
+      <div style="text-align:left;color:#cbd5e1;font-size:13px;line-height:1.8;">
+       <p>🏃 Gerakkan karakter ke tujuan (⭐) di maze</p>
+       <p>👹 Hindari monster yang mengejar Anda!</p>
+       <p>📝 Jawab pertanyaan saat sampai tujuan</p>
+       <p>✅ Jawaban benar → lanjut soal berikutnya</p>
+       <p>❌ Ketangkap monster atau salah → maze direset</p>
+      </div>
+     </div><button id="start-btn" onclick="startGame()" class="option-btn" style="margin-top:28px;padding:14px 48px;border-radius:14px;border:none;font-family:'Nunito',sans-serif;font-weight:800;font-size:17px;color:#0f172a;background:linear-gradient(135deg,#f59e0b,#fbbf24);box-shadow:0 4px 20px rgba(245,158,11,0.4);cursor:pointer;"> Mulai Permainan 🚀 </button>
+    </div>
+   </div><!-- GAME SCREEN -->
+   <div id="game-screen" class="w-full min-h-full flex flex-col items-center p-3" style="display:none;background:linear-gradient(180deg,#0f172a 0%,#1e293b 100%);">
+    <!-- Header -->
+    <div class="w-full max-w-md flex items-center justify-between mb-3 fade-in">
+     <div style="color:#f59e0b;font-family:'Righteous',cursive;font-size:18px;">
+      MAZE RUNNER
+     </div>
+     <div id="score-display" style="color:#94a3b8;font-size:13px;font-weight:700;">
+      Soal: 1/5
+     </div>
+    </div><!-- Progress -->
+    <div class="w-full max-w-md flex items-center justify-center gap-3 mb-3">
+     <div id="progress-dots" class="flex gap-2"></div>
+    </div><!-- Maze Container -->
+    <div id="maze-container" class="fade-in" style="background:#1e293b;border-radius:16px;padding:8px;border:2px solid rgba(245,158,11,0.2);box-shadow:0 0 30px rgba(245,158,11,0.05);"></div><!-- D-Pad Controls -->
+    <div class="mt-4 fade-in" id="dpad-controls">
+     <div class="flex flex-col items-center gap-1">
+      <button class="dpad-btn" style="background:rgba(245,158,11,0.15);color:#f59e0b;" onclick="movePlayer(0,-1)" aria-label="Atas"> <i data-lucide="chevron-up" style="width:24px;height:24px;"></i> </button>
+      <div class="flex gap-1">
+       <button class="dpad-btn" style="background:rgba(245,158,11,0.15);color:#f59e0b;" onclick="movePlayer(-1,0)" aria-label="Kiri"> <i data-lucide="chevron-left" style="width:24px;height:24px;"></i> </button>
+       <div class="dpad-btn" style="background:rgba(245,158,11,0.05);color:#64748b;font-size:12px;font-weight:800;">
+        <i data-lucide="move" style="width:18px;height:18px;"></i>
+       </div><button class="dpad-btn" style="background:rgba(245,158,11,0.15);color:#f59e0b;" onclick="movePlayer(1,0)" aria-label="Kanan"> <i data-lucide="chevron-right" style="width:24px;height:24px;"></i> </button>
+      </div><button class="dpad-btn" style="background:rgba(245,158,11,0.15);color:#f59e0b;" onclick="movePlayer(0,1)" aria-label="Bawah"> <i data-lucide="chevron-down" style="width:24px;height:24px;"></i> </button>
+     </div>
+    </div><!-- Question Overlay -->
+    <div id="question-overlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,23,42,0.92);z-index:50;overflow-y:auto;">
+     <div class="flex items-start justify-center min-h-full p-4 pt-8 pb-8">
+      <div id="question-card" class="w-full max-w-lg slide-up" style="background:#1e293b;border-radius:20px;border:2px solid rgba(245,158,11,0.3);padding:24px;box-shadow:0 8px 40px rgba(0,0,0,0.5);">
+       <div class="flex items-center gap-2 mb-4">
+        <span style="background:rgba(245,158,11,0.15);color:#f59e0b;padding:4px 12px;border-radius:8px;font-size:13px;font-weight:800;" id="q-number">Soal 1</span> <span style="color:#64748b;font-size:12px;">⭐ Kamu sampai di tujuan!</span>
+       </div>
+       <p id="q-text" style="color:#e2e8f0;font-size:15px;font-weight:700;line-height:1.6;margin-bottom:20px;"></p>
+       <div id="q-options" class="flex flex-col gap-3"></div>
+       <div id="q-feedback" style="display:none;margin-top:16px;padding:14px;border-radius:12px;text-align:center;font-weight:700;font-size:14px;"></div>
+      </div>
+     </div>
+    </div>
+   </div><!-- RESULT SCREEN -->
+   <div id="result-screen" class="w-full min-h-full flex items-center justify-center p-4" style="display:none;background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);position:relative;overflow:hidden;">
+    <div id="confetti-container" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;"></div>
+    <div class="text-center max-w-md w-full slide-up" style="position:relative;z-index:2;">
+     <div id="result-stars" class="flex justify-center gap-2 mb-4"></div>
+     <div style="font-size:56px;margin-bottom:8px;" id="result-emoji">
+      🏆
+     </div>
+     <h2 id="result-title" style="font-family:'Righteous',cursive;font-size:28px;color:#f59e0b;">Selesai!</h2>
+     <p id="result-subtitle" style="color:#94a3b8;font-size:14px;margin-top:6px;"></p>
+     <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:16px;padding:20px;margin-top:24px;">
+      <div class="flex justify-around">
+       <div class="text-center">
+        <div id="result-correct" style="font-family:'Righteous',cursive;font-size:32px;color:#22c55e;">
+         0
+        </div>
+        <div style="color:#64748b;font-size:12px;font-weight:700;">
+         Benar
+        </div>
+       </div>
+       <div style="width:1px;background:rgba(245,158,11,0.2);"></div>
+       <div class="text-center">
+        <div id="result-wrong" style="font-family:'Righteous',cursive;font-size:32px;color:#ef4444;">
+         0
+        </div>
+        <div style="color:#64748b;font-size:12px;font-weight:700;">
+         Salah
+        </div>
+       </div>
+       <div style="width:1px;background:rgba(245,158,11,0.2);"></div>
+       <div class="text-center">
+        <div id="result-score" style="font-family:'Righteous',cursive;font-size:32px;color:#f59e0b;">
+         0
+        </div>
+        <div style="color:#64748b;font-size:12px;font-weight:700;">
+         Skor
+        </div>
+       </div>
+      </div>
+     </div>
+     <div id="result-details" style="margin-top:16px;text-align:left;"></div><button onclick="resetGame()" class="option-btn" style="margin-top:24px;padding:14px 40px;border-radius:14px;border:none;font-family:'Nunito',sans-serif;font-weight:800;font-size:16px;color:#0f172a;background:linear-gradient(135deg,#f59e0b,#fbbf24);box-shadow:0 4px 20px rgba(245,158,11,0.4);cursor:pointer;"> Main Lagi 🔄 </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    // ===== QUESTIONS DATA =====
+    const questions = [
+      {
+        id: 1,
+        text: "Trilogi kepemimpinan pendidikan yang dikemukakan oleh Ki Hajar Dewantara terdiri dari ....",
+        options: [
+          "Ing Ngarso Sung Tulodo, Ing Madyo Mangun Karso, Tut Wuri Handayani",
+          "Ing Ngarso Mangun Karso, Ing Madyo Sung Tulodo, Tut Wuri Handayani",
+          "Ing Ngarso Sung Tulodo, Ing Madyo Tut Wuri, Tut Wuri Mangun Karso",
+          "Ing Madyo Sung Tulodo, Tut Wuri Mangun Karso, Ing Ngarso Handayani"
+        ],
+        answer: 0
+      },
+      {
+        id: 2,
+        text: "Makna dari Ing Ngarso Sung Tulodo adalah ....",
+        options: [
+          "Guru memberi dorongan dari belakang",
+          "Guru memberi perintah kepada siswa",
+          "Guru memberi contoh atau teladan di depan",
+          "Guru membiarkan siswa belajar sendiri"
+        ],
+        answer: 2
+      },
+      {
+        id: 3,
+        text: "Tujuan utama adanya kode etik guru adalah …",
+        options: [
+          "Mengawasi pekerjaan kepala sekolah",
+          "Meningkatkan jumlah guru di sekolah",
+          "Menjaga martabat dan profesionalitas guru",
+          "Mengatur jadwal mengajar guru"
+        ],
+        answer: 2
+      },
+      {
+        id: 4,
+        text: "Seorang siswa mampu menganalisis informasi sebelum mengambil keputusan. Hal ini menunjukkan dimensi…",
+        options: [
+          "Kreatif",
+          "Bernalar Kritis",
+          "Mandiri",
+          "Gotong Royong"
+        ],
+        answer: 1
+      },
+      {
+        id: 5,
+        text: "Dimensi Profil Pelajar Pancasila yang berkaitan dengan keimanan, ketakwaan, dan akhlak mulia adalah…",
+        options: [
+          "Mandiri",
+          "Bernalar Kritis",
+          "Beriman, Bertakwa kepada Tuhan YME, dan Berakhlak Mulia",
+          "Kreatif"
+        ],
+        answer: 2
+      }
+    ];
+
+    // ===== MAZE DEFINITIONS =====
+    // 0 = path, 1 = wall, 2 = start, 3 = goal
+    const mazeLayouts = [
+      {
+        grid: [
+          [2,0,1,1,1,1,1],
+          [1,0,0,0,1,0,1],
+          [1,1,1,0,1,0,1],
+          [1,0,0,0,0,0,1],
+          [1,0,1,1,1,0,1],
+          [1,0,0,0,1,0,1],
+          [1,1,1,0,0,0,3]
+        ]
+      },
+      {
+        grid: [
+          [1,1,1,1,1,2,1],
+          [1,0,0,0,0,0,1],
+          [1,0,1,1,1,0,1],
+          [1,0,1,0,0,0,1],
+          [1,0,1,0,1,1,1],
+          [1,0,0,0,0,0,1],
+          [1,3,1,1,1,1,1]
+        ]
+      },
+      {
+        grid: [
+          [1,1,1,2,1,1,1],
+          [1,0,0,0,0,0,1],
+          [1,1,0,1,1,0,1],
+          [1,0,0,1,0,0,1],
+          [1,0,1,1,0,1,1],
+          [1,0,0,0,0,0,1],
+          [1,1,1,1,3,1,1]
+        ]
+      },
+      {
+        grid: [
+          [1,1,1,1,1,1,1],
+          [3,0,0,1,0,0,1],
+          [1,1,0,1,0,1,1],
+          [1,0,0,0,0,0,1],
+          [1,0,1,0,1,0,1],
+          [1,0,1,0,1,0,1],
+          [1,1,1,0,1,2,1]
+        ]
+      },
+      {
+        grid: [
+          [1,2,1,1,1,1,1],
+          [1,0,0,0,0,0,1],
+          [1,1,1,0,1,0,1],
+          [1,0,0,0,1,0,1],
+          [1,0,1,1,1,0,1],
+          [1,0,0,0,0,0,1],
+          [1,1,1,1,1,3,1]
+        ]
+      }
+    ];
+
+    // ===== GAME STATE =====
+    let currentQuestion = 0;
+    let playerPos = { x: 0, y: 0 };
+    let goalPos = { x: 0, y: 0 };
+    let monsterPos = { x: 0, y: 0 };
+    let currentMaze = null;
+    let score = 0;
+    let correctCount = 0;
+    let wrongCount = 0;
+    let firstAttempts = []; // track if answered correctly on first try
+    let gameActive = false;
+    let questionShowing = false;
+    let monsterActive = false;
+    let monsterMoveCounter = 0;
+    const CELL_SIZE = 42;
+    const MONSTER_MOVE_INTERVAL = 2; // moves every 2 player moves
+
+    // ===== ELEMENT SDK =====
+    const defaultConfig = {
+      game_title: "MAZE RUNNER",
+      institution_text: "Filosofi Pendidikan & Pendidikan Nilai",
+      background_color: "#0f172a",
+      surface_color: "#1e293b",
+      text_color: "#e2e8f0",
+      primary_action_color: "#f59e0b",
+      secondary_action_color: "#94a3b8",
+      font_family: "Nunito",
+      font_size: 15
+    };
+
+    function applyConfig(config) {
+      const bg = config.background_color || defaultConfig.background_color;
+      const sf = config.surface_color || defaultConfig.surface_color;
+      const tx = config.text_color || defaultConfig.text_color;
+      const pa = config.primary_action_color || defaultConfig.primary_action_color;
+      const sa = config.secondary_action_color || defaultConfig.secondary_action_color;
+      const ff = config.font_family || defaultConfig.font_family;
+      const fs = config.font_size || defaultConfig.font_size;
+      const title = config.game_title || defaultConfig.game_title;
+      const inst = config.institution_text || defaultConfig.institution_text;
+
+      document.body.style.fontFamily = `${ff}, Nunito, sans-serif`;
+
+      // Title
+      const titleEl = document.getElementById('title-display');
+      if (titleEl) { titleEl.textContent = title; titleEl.style.color = pa; }
+      const instEl = document.getElementById('institution-display');
+      if (instEl) { instEl.textContent = inst; instEl.style.color = sa; }
+
+      // Backgrounds
+      const wrapper = document.getElementById('app-wrapper');
+      if (wrapper) wrapper.style.background = bg;
+
+      const startScreen = document.getElementById('start-screen');
+      if (startScreen) startScreen.style.background = `linear-gradient(135deg, ${bg} 0%, ${sf} 50%, ${bg} 100%)`;
+
+      const gameScreen = document.getElementById('game-screen');
+      if (gameScreen) gameScreen.style.background = `linear-gradient(180deg, ${bg} 0%, ${sf} 100%)`;
+
+      const resultScreen = document.getElementById('result-screen');
+      if (resultScreen) resultScreen.style.background = `linear-gradient(135deg, ${bg} 0%, ${sf} 50%, ${bg} 100%)`;
+
+      // Maze header
+      const headerTitle = gameScreen ? gameScreen.querySelector('div > div:first-child > div:first-child') : null;
+      if (headerTitle) headerTitle.style.color = pa;
+
+      const scoreDisp = document.getElementById('score-display');
+      if (scoreDisp) scoreDisp.style.color = sa;
+
+      // Maze container
+      const mazeC = document.getElementById('maze-container');
+      if (mazeC) {
+        mazeC.style.background = sf;
+        mazeC.style.borderColor = pa + '33';
+      }
+
+      // Start button
+      const startBtn = document.getElementById('start-btn');
+      if (startBtn) {
+        startBtn.style.background = `linear-gradient(135deg, ${pa}, ${pa}cc)`;
+        startBtn.style.color = bg;
+      }
+
+      // D-pad
+      document.querySelectorAll('.dpad-btn').forEach(btn => {
+        btn.style.color = pa;
+        btn.style.background = pa + '22';
+      });
+
+      // Font size
+      const baseSize = fs;
+      document.querySelectorAll('#q-text').forEach(el => { el.style.fontSize = `${baseSize}px`; });
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => { applyConfig(config); },
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+            { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+            { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+            { get: () => config.primary_action_color || defaultConfig.primary_action_color, set: (v) => { config.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); } },
+            { get: () => config.secondary_action_color || defaultConfig.secondary_action_color, set: (v) => { config.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); } }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["game_title", config.game_title || defaultConfig.game_title],
+          ["institution_text", config.institution_text || defaultConfig.institution_text]
+        ])
+      });
+    }
+
+    // ===== GAME FUNCTIONS =====
+
+    function startGame() {
+      document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('game-screen').style.display = 'flex';
+      document.getElementById('result-screen').style.display = 'none';
+      currentQuestion = 0;
+      score = 0;
+      correctCount = 0;
+      wrongCount = 0;
+      firstAttempts = questions.map(() => true);
+      gameActive = true;
+      updateProgress();
+      loadMaze(currentQuestion);
+      lucide.createIcons();
+    }
+
+    function loadMaze(index) {
+      const layout = mazeLayouts[index];
+      currentMaze = layout.grid.map(row => [...row]);
+      
+      // Find start and goal
+      for (let y = 0; y < currentMaze.length; y++) {
+        for (let x = 0; x < currentMaze[y].length; x++) {
+          if (currentMaze[y][x] === 2) playerPos = { x, y };
+          if (currentMaze[y][x] === 3) goalPos = { x, y };
+        }
+      }
+
+      // Monster starts at a random position away from player
+      monsterPos = spawnMonsterAtRandomLocation();
+      monsterActive = true;
+      monsterMoveCounter = 0;
+      
+      renderMaze();
+      document.getElementById('score-display').textContent = `Soal: ${index + 1}/${questions.length}`;
+    }
+
+    function spawnMonsterAtRandomLocation() {
+      let randomPos;
+      do {
+        const row = Math.floor(Math.random() * currentMaze.length);
+        const col = Math.floor(Math.random() * currentMaze[row].length);
+        randomPos = { x: col, y: row };
+      } while (
+        currentMaze[randomPos.y][randomPos.x] === 1 || 
+        (randomPos.x === playerPos.x && randomPos.y === playerPos.y) ||
+        (randomPos.x === goalPos.x && randomPos.y === goalPos.y)
+      );
+      return randomPos;
+    }
+
+    function renderMaze() {
+      const container = document.getElementById('maze-container');
+      const rows = currentMaze.length;
+      const cols = currentMaze[0].length;
+      
+      let html = `<div style="display:grid;grid-template-columns:repeat(${cols},${CELL_SIZE}px);grid-template-rows:repeat(${rows},${CELL_SIZE}px);gap:2px;">`;
+      
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const cell = currentMaze[y][x];
+          const isPlayer = playerPos.x === x && playerPos.y === y;
+          const isMonster = monsterPos.x === x && monsterPos.y === y;
+          const isGoal = cell === 3;
+          const distance = Math.abs(playerPos.x - x) + Math.abs(playerPos.y - y);
+          const inDangerZone = distance <= 2 && monsterActive;
+          
+          let cellStyle = '';
+          let content = '';
+          let extraClass = 'maze-cell';
+          
+          if (cell === 1) {
+            cellStyle = 'background:#334155;border-radius:6px;';
+            extraClass += ' wall-cell';
+          } else {
+            if (inDangerZone) {
+              cellStyle = 'background:rgba(239,68,68,0.12);border-radius:6px;border:2px solid rgba(239,68,68,0.3);';
+              extraClass += ' danger-zone';
+            } else {
+              cellStyle = 'background:#0f172a;border-radius:6px;';
+            }
+          }
+          
+          if (isPlayer) {
+            content = '<div class="player-cell" style="font-size:22px;line-height:1;">🏃</div>';
+            cellStyle = 'background:rgba(245,158,11,0.15);border-radius:6px;border:2px solid rgba(245,158,11,0.4);';
+          } else if (isMonster) {
+            content = '<div class="monster-chase" style="font-size:24px;line-height:1;">👹</div>';
+            cellStyle = 'background:rgba(239,68,68,0.2);border-radius:6px;border:2px solid rgba(239,68,68,0.5);';
+            extraClass += ' monster-chase';
+          } else if (isGoal) {
+            content = '<div class="goal-cell" style="font-size:20px;line-height:1;">⭐</div>';
+            cellStyle += 'border:2px solid rgba(234,179,8,0.2);';
+          }
+          
+          html += `<div class="${extraClass}" style="${cellStyle}display:flex;align-items:center;justify-content:center;">${content}</div>`;
+        }
+      }
+      
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    function movePlayer(dx, dy) {
+      if (!gameActive || questionShowing) return;
+      
+      const newX = playerPos.x + dx;
+      const newY = playerPos.y + dy;
+      
+      if (newX < 0 || newX >= currentMaze[0].length || newY < 0 || newY >= currentMaze.length) return;
+      if (currentMaze[newY][newX] === 1) return;
+      
+      playerPos = { x: newX, y: newY };
+      
+      // Check if caught by monster
+      if (monsterPos.x === playerPos.x && monsterPos.y === playerPos.y) {
+        playerCaught();
+        return;
+      }
+      
+      // Monster AI - moves towards player every MONSTER_MOVE_INTERVAL
+      monsterMoveCounter++;
+      if (monsterMoveCounter >= MONSTER_MOVE_INTERVAL) {
+        moveMonsterTowardPlayer();
+        monsterMoveCounter = 0;
+        
+        // Check again after monster moves
+        if (monsterPos.x === playerPos.x && monsterPos.y === playerPos.y) {
+          playerCaught();
+          return;
+        }
+      }
+      
+      renderMaze();
+      
+      if (newX === goalPos.x && newY === goalPos.y) {
+        questionShowing = true;
+        setTimeout(() => showQuestion(currentQuestion), 300);
+      }
+    }
+
+    function moveMonsterTowardPlayer() {
+      let possibleMoves = [];
+      const directions = [
+        { x: 0, y: -1 }, // up
+        { x: 0, y: 1 },  // down
+        { x: -1, y: 0 }, // left
+        { x: 1, y: 0 }   // right
+      ];
+
+      for (let dir of directions) {
+        const nx = monsterPos.x + dir.x;
+        const ny = monsterPos.y + dir.y;
+
+        if (nx >= 0 && nx < currentMaze[0].length && ny >= 0 && ny < currentMaze.length) {
+          if (currentMaze[ny][nx] !== 1) {
+            const distance = Math.abs(playerPos.x - nx) + Math.abs(playerPos.y - ny);
+            possibleMoves.push({ x: nx, y: ny, distance });
+          }
+        }
+      }
+
+      if (possibleMoves.length > 0) {
+        possibleMoves.sort((a, b) => a.distance - b.distance);
+        const bestMove = possibleMoves[0];
+        monsterPos = { x: bestMove.x, y: bestMove.y };
+      }
+    }
+
+    function playerCaught() {
+      gameActive = false;
+      monsterActive = false;
+      
+      const card = document.getElementById('maze-container');
+      card.classList.add('caught-animation');
+      
+      const overlay = document.getElementById('question-overlay');
+      const qCard = document.getElementById('question-card');
+      qCard.innerHTML = `
+        <div style="text-align:center;">
+          <div style="font-size:64px;margin-bottom:16px;">😱</div>
+          <p style="color:#e2e8f0;font-size:18px;font-weight:800;margin-bottom:8px;">Tertangkap oleh Monster!</p>
+          <p style="color:#94a3b8;font-size:14px;margin-bottom:16px;">Ulangi maze yang sama untuk soal ini.</p>
+          <button onclick="retryMaze()" class="option-btn" style="padding:12px 32px;border-radius:12px;border:none;font-family:inherit;font-weight:800;font-size:15px;color:#0f172a;background:linear-gradient(135deg,#f59e0b,#fbbf24);cursor:pointer;">
+            Coba Lagi 🏃
+          </button>
+        </div>
+      `;
+      
+      overlay.style.display = 'block';
+      questionShowing = true;
+      firstAttempts[currentQuestion] = false;
+      wrongCount++;
+    }
+
+    function retryMaze() {
+      document.getElementById('question-overlay').style.display = 'none';
+      questionShowing = false;
+      gameActive = true;
+      loadMaze(currentQuestion);
+    }
+
+    function showQuestion(index) {
+      const q = questions[index];
+      const overlay = document.getElementById('question-overlay');
+      const card = document.getElementById('question-card');
+      
+      document.getElementById('q-number').textContent = `Soal ${index + 1}`;
+      document.getElementById('q-text').textContent = q.text;
+      
+      const optionsDiv = document.getElementById('q-options');
+      const labels = ['A', 'B', 'C', 'D'];
+      optionsDiv.innerHTML = q.options.map((opt, i) => `
+        <button class="option-btn" onclick="selectAnswer(${i})" id="opt-${i}" 
+          style="display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:12px;border:2px solid #334155;background:#0f172a;text-align:left;cursor:pointer;width:100%;font-family:inherit;">
+          <span style="min-width:28px;height:28px;border-radius:8px;background:#334155;color:#94a3b8;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0;">${labels[i]}</span>
+          <span style="color:#cbd5e1;font-size:13px;font-weight:600;line-height:1.5;">${opt}</span>
+        </button>
+      `).join('');
+      
+      document.getElementById('q-feedback').style.display = 'none';
+      overlay.style.display = 'block';
+    }
+
+    function selectAnswer(index) {
+      const q = questions[currentQuestion];
+      const isCorrect = index === q.answer;
+      const feedbackDiv = document.getElementById('q-feedback');
+      const card = document.getElementById('question-card');
+      
+      // Disable all option buttons
+      document.querySelectorAll('#q-options .option-btn').forEach(btn => {
+        btn.style.pointerEvents = 'none';
+      });
+
+      // Highlight correct and wrong
+      const correctBtn = document.getElementById(`opt-${q.answer}`);
+      correctBtn.style.borderColor = '#22c55e';
+      correctBtn.style.background = 'rgba(34,197,94,0.1)';
+      correctBtn.querySelector('span:first-child').style.background = '#22c55e';
+      correctBtn.querySelector('span:first-child').style.color = '#fff';
+
+      if (!isCorrect) {
+        const wrongBtn = document.getElementById(`opt-${index}`);
+        wrongBtn.style.borderColor = '#ef4444';
+        wrongBtn.style.background = 'rgba(239,68,68,0.1)';
+        wrongBtn.querySelector('span:first-child').style.background = '#ef4444';
+        wrongBtn.querySelector('span:first-child').style.color = '#fff';
+        
+        firstAttempts[currentQuestion] = false;
+        wrongCount++;
+        card.classList.add('wrong-flash');
+        setTimeout(() => card.classList.remove('wrong-flash'), 500);
+        
+        feedbackDiv.innerHTML = '❌ Jawaban salah! Coba lagi di maze berikutnya...';
+        feedbackDiv.style.background = 'rgba(239,68,68,0.1)';
+        feedbackDiv.style.color = '#fca5a5';
+        feedbackDiv.style.border = '1px solid rgba(239,68,68,0.2)';
+      } else {
+        correctCount++;
+        score += firstAttempts[currentQuestion] ? 20 : 10;
+        card.classList.add('correct-flash');
+        setTimeout(() => card.classList.remove('correct-flash'), 600);
+        
+        feedbackDiv.innerHTML = '✅ Jawaban benar! Selamat! 🎉';
+        feedbackDiv.style.background = 'rgba(34,197,94,0.1)';
+        feedbackDiv.style.color = '#86efac';
+        feedbackDiv.style.border = '1px solid rgba(34,197,94,0.2)';
+      }
+      
+      feedbackDiv.style.display = 'block';
+      
+      setTimeout(() => {
+        document.getElementById('question-overlay').style.display = 'none';
+        questionShowing = false;
+        
+        if (isCorrect) {
+          currentQuestion++;
+          if (currentQuestion >= questions.length) {
+            showResults();
+          } else {
+            updateProgress();
+            gameActive = true;
+            loadMaze(currentQuestion);
+          }
+        } else {
+          // Reset maze - player goes back to start
+          gameActive = true;
+          loadMaze(currentQuestion);
+        }
+      }, isCorrect ? 1800 : 2000);
+    }
+
+    function updateProgress() {
+      const dots = document.getElementById('progress-dots');
+      let html = '';
+      for (let i = 0; i < questions.length; i++) {
+        let bg = '#334155';
+        let border = 'transparent';
+        if (i < currentQuestion) {
+          bg = '#22c55e';
+        } else if (i === currentQuestion) {
+          bg = '#f59e0b';
+          border = 'rgba(245,158,11,0.4)';
+        }
+        html += `<div class="progress-dot" style="background:${bg};border:2px solid ${border};"></div>`;
+      }
+      dots.innerHTML = html;
+    }
+
+    function showResults() {
+      gameActive = false;
+      document.getElementById('game-screen').style.display = 'none';
+      document.getElementById('result-screen').style.display = 'flex';
+      
+      document.getElementById('result-correct').textContent = correctCount;
+      document.getElementById('result-wrong').textContent = wrongCount;
+      document.getElementById('result-score').textContent = score;
+      
+      // Stars
+      const starCount = correctCount >= 5 ? 3 : correctCount >= 3 ? 2 : correctCount >= 1 ? 1 : 0;
+      const starsDiv = document.getElementById('result-stars');
+      let starsHtml = '';
+      for (let i = 0; i < 3; i++) {
+        const delay = i * 0.2;
+        const filled = i < starCount;
+        starsHtml += `<div class="star-pop" style="animation-delay:${delay}s;font-size:36px;opacity:0;">${filled ? '⭐' : '☆'}</div>`;
+      }
+      starsDiv.innerHTML = starsHtml;
+
+      // Title & emoji
+      let emoji, title, subtitle;
+      if (correctCount === 5) {
+        emoji = '🏆'; title = 'Sempurna!'; subtitle = 'Luar biasa! Semua jawaban benar!';
+      } else if (correctCount >= 4) {
+        emoji = '🎉'; title = 'Hebat!'; subtitle = 'Hampir sempurna! Terus semangat!';
+      } else if (correctCount >= 3) {
+        emoji = '👏'; title = 'Bagus!'; subtitle = 'Terus tingkatkan pemahaman Anda!';
+      } else if (correctCount >= 1) {
+        emoji = '💪'; title = 'Semangat!'; subtitle = 'Masih perlu belajar lebih giat!';
+      } else {
+        emoji = '📚'; title = 'Ayo Belajar Lagi!'; subtitle = 'Jangan menyerah, coba lagi!';
+      }
+      
+      document.getElementById('result-emoji').textContent = emoji;
+      document.getElementById('result-title').textContent = title;
+      document.getElementById('result-subtitle').textContent = subtitle;
+
+      // Details
+      const detailsDiv = document.getElementById('result-details');
+      let detailsHtml = '<div style="margin-top:8px;">';
+      questions.forEach((q, i) => {
+        const wasCorrect = firstAttempts[i];
+        const icon = wasCorrect ? '✅' : '❌';
+        detailsHtml += `<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;margin-bottom:4px;background:rgba(255,255,255,0.03);">
+          <span style="font-size:14px;">${icon}</span>
+          <span style="color:#94a3b8;font-size:12px;font-weight:600;">Soal ${i + 1}: ${wasCorrect ? 'Benar (percobaan pertama)' : 'Perlu percobaan ulang'}</span>
+        </div>`;
+      });
+      detailsHtml += '</div>';
+      detailsDiv.innerHTML = detailsHtml;
+
+      // Confetti
+      if (correctCount >= 3) {
+        spawnConfetti();
+      }
+    }
+
+    function spawnConfetti() {
+      const container = document.getElementById('confetti-container');
+      container.innerHTML = '';
+      const colors = ['#f59e0b', '#22c55e', '#3b82f6', '#ef4444', '#a855f7', '#ec4899'];
+      for (let i = 0; i < 50; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + '%';
+        piece.style.top = '-10px';
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDelay = Math.random() * 1.5 + 's';
+        piece.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+        container.appendChild(piece);
+      }
+    }
+
+    function resetGame() {
+      document.getElementById('result-screen').style.display = 'none';
+      document.getElementById('start-screen').style.display = 'flex';
+    }
+
+    // ===== KEYBOARD CONTROLS =====
+    document.addEventListener('keydown', (e) => {
+      if (!gameActive || questionShowing) return;
+      switch (e.key) {
+        case 'ArrowUp': case 'w': case 'W': movePlayer(0, -1); e.preventDefault(); break;
+        case 'ArrowDown': case 's': case 'S': movePlayer(0, 1); e.preventDefault(); break;
+        case 'ArrowLeft': case 'a': case 'A': movePlayer(-1, 0); e.preventDefault(); break;
+        case 'ArrowRight': case 'd': case 'D': movePlayer(1, 0); e.preventDefault(); break;
+      }
+    });
+
+    // ===== TOUCH/SWIPE CONTROLS =====
+    let touchStartX = 0, touchStartY = 0;
+    document.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      if (!gameActive || questionShowing) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      const minSwipe = 30;
+      if (Math.abs(dx) < minSwipe && Math.abs(dy) < minSwipe) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        movePlayer(dx > 0 ? 1 : -1, 0);
+      } else {
+        movePlayer(0, dy > 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    // Init icons
+    lucide.createIcons();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9dd08350c5a98a13',t:'MTc3MzYzMDA4My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
